@@ -28,30 +28,33 @@ def save_seen(items: list[str]) -> None:
         json.dump(items, f, ensure_ascii=False, indent=2)
 
 
-def fetch_gpoint_products() -> list[tuple[str, str]]:
+def fetch_gpoint_products() -> list[tuple[str, str, str]]:
     resp = requests.get(SEARCH_URL, headers=HEADERS, params=PARAMS, timeout=20)
     print("G Point Status:", resp.status_code)
     resp.raise_for_status()
 
     soup = BeautifulSoup(resp.text, "html.parser")
-    seen_urls = set()
+    seen_ids = set()
     products = []
 
-    for a in soup.select("a[href*='/products/']"):
+    for a in soup.select("a[href*='/item/']"):
         raw_href = (a.get("href") or "").strip()
         if not raw_href:
             continue
         clean_url = raw_href.split("?")[0]
         if clean_url.startswith("/"):
             clean_url = f"https://www.gpointhobby.store{clean_url}"
-        if "/products/" not in clean_url or clean_url in seen_urls:
+
+        parts = [p for p in clean_url.rstrip("/").split("/") if p]
+        item_id = parts[-1] if parts else clean_url
+        if item_id in seen_ids:
             continue
 
-        seen_urls.add(clean_url)
+        seen_ids.add(item_id)
         title = a.get_text(" ", strip=True)
-        if not title:
-            title = clean_url.rstrip("/").split("/")[-1]
-        products.append((title, clean_url))
+        if not title and len(parts) >= 2:
+            title = parts[-2]
+        products.append((item_id, title or item_id, clean_url))
 
     return products
 
@@ -77,14 +80,14 @@ def main() -> None:
     seen_set = set(seen_list)
 
     products = fetch_gpoint_products()
-    print(f"Found {len(products)} unique G Point product URLs.")
+    print(f"Found {len(products)} unique G Point items.")
 
     new_items = []
-    for title, url in products:
-        if url not in seen_set:
+    for item_id, title, url in products:
+        if item_id not in seen_set:
             new_items.append((title, url))
-            seen_list.append(url)
-            seen_set.add(url)
+            seen_list.append(item_id)
+            seen_set.add(item_id)
 
     print(f"New G Point items: {len(new_items)}")
     for title, url in new_items:
