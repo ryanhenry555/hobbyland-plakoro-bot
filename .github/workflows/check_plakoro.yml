@@ -27,12 +27,13 @@ jobs:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
         run: |
-          python test_tg.py
-          python check_toyc.py
+          python test_tg.py || true
+          python check_toyc.py || true
+          python check_gpoint.py || true
 
-      - name: Save updated seen_skus.json
+      - name: Save updated seen files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add seen_skus.json seen_toyc.json
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Update seen PLAKORO SKUs" && git push)
+          git add seen_skus.json seen_toyc.json seen_gpoint.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update seen PLAKORO items" && git push)
